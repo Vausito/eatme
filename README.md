@@ -4,7 +4,7 @@ GTA VI single-player mod (VISE script and plugin), for game v1.0.2.1.
 
 ![EatMe](screenshots/cover.png)
 
-**Download:** see [Releases](../../releases) (`EatMe-1.0.1.zip`, with checksums).
+**Download:** see [Releases](../../releases) (`EatMe-1.1.0.zip`, with checksums).
 
 ![The app on the phone](screenshots/app.jpg)
 
