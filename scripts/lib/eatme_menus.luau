@@ -26,7 +26,8 @@ M.markup = { app = 1.3, steep = 1.8, brutal = 3, game = 1, free = 0 } -- deliver
 
 -- The categories, left and right on the first page. A place can be in several.
 M.cats = {
-    { "All", P.all }, { "Fast food", P.burger }, { "Italian", P.margherita }, { "Mexican", P.taco }, { "Caribbean", P.empanada },
+    { "All", P.all }, { "Favorites" }, -- your own: no picture, the page draws a heart
+    { "Fast food", P.burger }, { "Italian", P.margherita }, { "Mexican", P.taco }, { "Caribbean", P.empanada },
     { "Surf & turf", P.crab }, { "Breakfast", P.croissant }, { "Sweets", P.donut }, { "Healthy", P.apple }, { "Drinks", P.cocktail },
     { "Groceries", P.bag },
 }
