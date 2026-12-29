@@ -26,6 +26,7 @@ $Files = @(
     'scripts\lib\eatme_courier.luau',
     'scripts\lib\eatme_crate.luau',
     'scripts\lib\eatme_deals.luau',
+    'scripts\lib\eatme_favorites.luau',
     'scripts\lib\eatme_fridge.luau',
     'scripts\lib\eatme_give.luau',
     'scripts\lib\eatme_goods.luau',

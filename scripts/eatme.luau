@@ -23,6 +23,7 @@ local Clock = require("eatme_clock")
 local Deals = require("eatme_deals")
 local Whole = require("eatme_whole")
 local History = require("eatme_history")
+local Favorites = require("eatme_favorites")
 local Settings = require("eatme_settings")
 local Give = require("eatme_give")
 local Command = require("eatme_prompt")
@@ -826,7 +827,8 @@ local page = {
     sent = "", beat = 0, t = 0, copies = 0, told = false,
     word = nil :: string?, word_t = 0, -- a short message at the bottom
     last = 0, still = 0, held = 0, phone = nil :: number?, -- to know when to let go: see let_go_why
-    sure = nil :: string?, jump = false, wallet = 0, bank = 0, money_t = 0,
+    sure = nil :: string?, jump = false, on_cats = false, -- you went up to the categories yourself
+    wallet = 0, bank = 0, money_t = 0,
 }
 app_open = function(): boolean return page.open end
 
@@ -898,7 +900,7 @@ local function claim_phone(on: boolean)
 end
 
 local function go(view: string, row: number) -- row 0: the one the view starts on
-    page.view, page.row = view, row
+    page.view, page.row, page.on_cats = view, row, false
     page.fresh, page.slide, page.sure = true, 1, nil
 end
 local function say(words: string)
@@ -1018,7 +1020,7 @@ end
 local SIDE = 22
 local WIDE = W - SIDE * 2
 type Row = {
-    y: number, h: number, r: number, x: number?, w: number?, draw: (number, boolean) -> (),
+    y: number, h: number, r: number, x: number?, w: number?, head: boolean?, draw: (number, boolean) -> (),
     enter: (() -> ())?, left: (() -> ())?, right: (() -> ())?,
 }
 type View = { rows: { Row }, start: number?, top: number, low: number, bottom: number, sides: { { string } }? }
@@ -1096,21 +1098,26 @@ local STATUS = {
 local VIEWS: { [string]: () -> View } = {}
 
 -- The round pictures of the categories; the picked one stays in sight.
-local CAT_W = 94
+local CAT_W, CAT_LIKED = 94, 2
+local CAT_ROW = 2 -- the categories are the second line of the home page, after "You"
 local function draw_cats(y: number)
     for i, c in ipairs(Menus.cats) do
         local x = SIDE + (i - 1) * CAT_W - page.cat_x
         if x > -CAT_W and x < W then
             local on = i == page.cat
             disc(x + 38, y + 38, 38, if on then C.mustard else C.card)
-            dish_art(c[2], x + 12, y + 12, 52)
+            if c[2] ~= nil then
+                dish_art(c[2], x + 12, y + 12, 52)
+            else
+                text("♥", x + 38, y + 10, 42, 700, C.red, "c")
+            end
             text(T(c[1]), x + 38, y + 82, 17, if on then 800 else 500, if on then C.text else C.dim, "c", CAT_W + 8)
         end
     end
 end
 local function turn_cat(by: number)
     page.cat = (page.cat - 1 + by) % #Menus.cats + 1
-    page.row, page.sure = 0, nil
+    page.row, page.sure = if page.on_cats then CAT_ROW else 0, nil -- on the categories, it stays there
     page.jump = true
 end
 
@@ -1135,6 +1142,8 @@ function VIEWS.home(): View
         text(T("You"), W - SIDE - 66, at + 10, 23, 800, if whole then C.ink else C.text)
     end,
     enter = function() go("you", 1) end })
+    table.insert(rows, { y = 178, h = 88, r = 44, x = SIDE - 6 + (page.cat - 1) * CAT_W - page.cat_x, w = 88, head = true, draw = function(_, _) end,
+        enter = function() page.row, page.on_cats = 0, false end }) -- around the picked one; "accept" goes down to the places
     draw_cats(184)
     local cat = Menus.cats[page.cat][1]
     local y = 308
@@ -1184,12 +1193,15 @@ function VIEWS.home(): View
             y += 118
         end
     end
-    text(if page.cat == 1 then T("Near you") else T("{kind} near you", { kind = T(cat) }), SIDE + 4, y - 4, 25, 700, C.text)
+    local liked = page.cat == CAT_LIKED
+    text(if page.cat == 1 then T("Near you") elseif liked then T("Your favorites") else T("{kind} near you", { kind = T(cat) }), SIDE + 4, y - 4, 25, 700, C.text)
     y += 38
+    local none = true
     for _, p in ipairs(PLACES) do
-        if page.cat ~= 1 and not p.cats[cat] then
+        if page.cat ~= 1 and not (if liked then Favorites.has(p.name) else p.cats[cat]) then
             continue
         end
+        none = false
         table.insert(rows, { y = y, h = 142, r = 28, draw = function(at, _)
             ramp(SIDE, at, WIDE, 142, 28, p.tint, dark(p.tint, 0.55))
             clip(SIDE, at, WIDE, 142, 28)
@@ -1201,6 +1213,10 @@ function VIEWS.home(): View
             box(SIDE + 22, at + 92, 134, 34, 17, if whole then C.green else C.mustard)
             text(T("${fee} delivery", { fee = delivery_fee(p) }), SIDE + 89, at + 94, 20, 700, C.ink, "c")
             text(miles(p.far), SIDE + 170, at + 95, 19, 600, C.text, "l", 130, 0.8)
+            if Favorites.has(p.name) then
+                disc(W - SIDE - 32, at + 109, 18, C.bg, 0.6)
+                text("♥", W - SIDE - 32, at + 93, 24, 700, C.red, "c")
+            end
             if Deals.at(p.name) ~= nil then
                 box(W - SIDE - 84, at + 12, 70, 30, 15, C.green)
                 text(T("DEAL"), W - SIDE - 49, at + 15, 17, 900, C.ink, "c")
@@ -1212,10 +1228,14 @@ function VIEWS.home(): View
         end })
         y += 156
     end
+    if liked and none then
+        text(T("None yet. It's not them, it's you."), SIDE + 4, y + 4, 21, 600, C.text, "l", 460)
+        text(T("Open a place and press up: the heart."), SIDE + 4, y + 36, 20, 400, C.dim, "l", 460)
+    end
     for _, w in ipairs(rows) do
         w.left, w.right = function() turn_cat(-1) end, function() turn_cat(1) end
     end
-    return { rows = rows, start = 2, top = 66, low = 902, bottom = 940,
+    return { rows = rows, start = CAT_ROW + 1, top = 66, low = 902, bottom = 940,
         sides = { { "← →", T("Category") } } }
 end
 
@@ -1271,6 +1291,16 @@ function VIEWS.menu(): View
         end,
         right = to_basket })
     end
+    -- The heart is up there, but the last of the lines: "up" from the first dish goes to it, and the dishes keep their numbers.
+    table.insert(rows, { y = 208, h = 68, r = 34, x = W - SIDE - 68, w = 68, head = true, draw = function(at, _)
+        local liked = Favorites.has(place.name)
+        disc(W - SIDE - 34, at + 34, 34, C.bg, if liked then 0.9 else 0.6)
+        text("♥", W - SIDE - 34, at + 7, 42, 700, if liked then C.red else C.dim, "c")
+    end,
+    enter = function()
+        say(if Favorites.turn(place.name) then T("{place} is a favorite now.", { place = place.name }) else T("{place} is no longer a favorite.", { place = place.name }))
+    end,
+    right = to_basket })
     local picked = place.dishes[page.row]
     local take = mine and picked ~= nil and basket.n[picked.key] ~= nil
     return { rows = rows, top = 66, low = 856, bottom = 890,
@@ -1653,6 +1683,18 @@ local function go_back()
     end
 end
 
+-- The next line up or down. It stops at both ends. The heart of a menu is its last line, and is above the first.
+local function step(v: View, row: number, by: number): number
+    local n = #v.rows
+    local up_there = n > 1 and v.rows[n].head == true
+    if up_there and row == n then
+        return if by > 0 then 1 else n
+    elseif up_there and row == 1 and by < 0 then
+        return n
+    end
+    return math.clamp(row + by, 1, if up_there then n - 1 else n)
+end
+
 local current = nil :: View?
 local function drive_page()
     local v = current
@@ -1665,7 +1707,10 @@ local function drive_page()
         if by ~= 0 then
             page.sure = nil
         end
-        page.row = (math.clamp(page.row, 1, n) - 1 + by) % n + 1
+        page.row = step(v, math.clamp(page.row, 1, n), by)
+        if by ~= 0 then
+            page.on_cats = page.view == "home" and page.row == CAT_ROW
+        end
         local row = v.rows[page.row]
         if Input.pressed("accept") then
             if row.enter ~= nil then
@@ -1786,7 +1831,7 @@ local function draw_page(dt: number): string
     local scroll, mark, tall, side, wide = 0, 0, 0, SIDE, WIDE
     if row ~= nil then
         mark, tall, side, wide = row.y, row.h, row.x or SIDE, row.w or WIDE
-        scroll = if fresh or page.jump or page.row <= (v.start or 1) then 0 else page.scroll
+        scroll = if fresh or page.jump or row.head or page.row <= (v.start or 1) then 0 else page.scroll
         scroll = math.max(math.min(scroll, mark - v.top), mark + tall + 14 - v.low, 0)
     end
     if fresh then
@@ -1813,7 +1858,7 @@ local function draw_page(dt: number): string
     local far_right = #Menus.cats * CAT_W - WIDE - (CAT_W - 76)
     page.cat_x = glide(page.cat_x, math.clamp((page.cat - 0.5) * CAT_W - WIDE / 2, 0, math.max(far_right, 0)), dt)
     if row ~= nil then
-        local pale = row.r > 30 or page.view == "you" and page.row == 1 or page.view == "home" and (page.row == 1 or order ~= nil and page.row == 2)
+        local pale = row.r > 30 or page.view == "you" and page.row == 1 or page.view == "home" and (page.row <= CAT_ROW or order ~= nil and page.row == CAT_ROW + 1)
         frame(page.side, page.mark, page.wide, page.tall, math.min(row.r, page.tall / 2), 5, if pale then C.text else C.mustard)
     end
     current = v

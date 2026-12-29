@@ -36,6 +36,7 @@ that's really yours.
     the game.
   * Groceries come in a box, for your fridge. Or do your own shopping: "Take a Bag"
     at the till of a store, and what you pay for on the shelves goes in it.
+  * Your favorite places, in a list of their own.
   * Deals now and then, past orders you can order again, and EatMe Whole, the
     subscription that only removes one of the fees.
 
@@ -80,6 +81,8 @@ By hand:
   * Take your phone out and open EatMe. It may be on the second page of the phone.
     Arrows to move, Enter to pick, Backspace to go back. Y on a controller opens
     your basket.
+  * A favorite: open a place, go up to the heart, pick it. The heart next to "All" lists
+    yours.
   * When the courier is at your side, look at them (left trigger, or right mouse
     button) to say hello, or to take your order and pay, with a tip or without.
     Left and right change the tip.
