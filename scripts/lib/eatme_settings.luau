@@ -30,6 +30,14 @@ Settings.list = {
         { id = "on", word = "On", about = "One comes now and then." },
         { id = "off", word = "Off", about = "Full price. Like a grown-up." },
     } },
+    { key = "closings", name = "Closed places", choices = {
+        { id = "off", word = "Off", about = "Every place always delivers." },
+        { id = "on", word = "On", about = "Closed in the game, closed here." },
+    } },
+    { key = "distance", name = "Long distance", choices = {
+        { id = "off", word = "Off", about = "Far or near, same delivery." },
+        { id = "on", word = "On", about = "Longer, pricier, in their own list." },
+    } },
     { key = "fridge", name = "Home fridge", choices = {
         { id = "on", word = "On", about = "It shows what you have at home." },
         { id = "off", word = "Off", about = "The game's own. Your food waits." },
@@ -37,6 +45,10 @@ Settings.list = {
     { key = "shopping", name = "Grocery shopping", choices = {
         { id = "on", word = "On", about = "Take a bag at the till." },
         { id = "off", word = "Off", about = "Stores work like before." },
+    } },
+    { key = "look", name = "Theme", choices = {
+        { id = "dark", word = "Dark", about = "Like your kitchen at 3 a.m." },
+        { id = "light", word = "Light", about = "Like the fridge you just opened." },
     } },
 } :: { Setting }
 do -- one choice for each language there is
