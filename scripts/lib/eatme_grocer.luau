@@ -84,7 +84,7 @@ type Near = { item: number?, seen: number, marked: boolean, cup: boolean, mark: 
 type Pick = { it: any, item: number, t: number, still: number, letting: number?, state: number, arm: boolean, seen: B.Spot? }
 local now = {
     clock = 0, look = 0, scan = 0, hands = 0, store = -math.huge, till = nil :: any, prompt = nil :: number?, prompt_on = nil :: any,
-    making = false, near = {} :: { [any]: Near }, pick = nil :: Pick?, gone = nil :: { item: number, at: number }?, money = nil :: number?,
+    making = false, near = {} :: { [any]: Near }, pick = nil :: Pick?, gone = nil :: { item: number, at: number }?, late = nil :: { it: any, item: number, at: number }?, money = nil :: number?,
     spent = 0, spent_at = -math.huge, off = false, other = -math.huge, fresh = false, shopping = false, filled = -1, count = 0, told = false,
 }
 
@@ -282,7 +282,7 @@ local function unmark(why: string)
         end
     end
     now.near = {}
-    now.pick, now.gone, now.money, now.spent = nil, nil, nil, 0
+    now.pick, now.gone, now.late, now.money, now.spent = nil, nil, nil, nil, 0
     if now.shopping then
         log("store: shopping stops (%s), %d things as before", why, n)
     end
@@ -371,8 +371,9 @@ local function into_bag(item: number, how: string)
     if now.spent <= 0 then
         log("store: no money left your pocket for it")
     end
-    notice(T("{dish}: in the bag. {n} in it.", { dish = T(good.name), n = Grocer.count() }))
-    now.pick, now.gone, now.spent, now.spent_at = nil, nil, 0, -math.huge
+    notice(if good.dish ~= nil then T("{dish}: in the bag. It's for eating, not for the fridge.", { dish = T(good.name) })
+        else T("{dish}: in the bag. {n} in it.", { dish = T(good.name), n = Grocer.count() }))
+    now.pick, now.gone, now.late, now.spent, now.spent_at = nil, nil, nil, 0, -math.huge
     now.fresh = false
 end
 
@@ -406,6 +407,31 @@ local function bring(me: any, pick: Pick): boolean
     })
 end
 
+-- An article that left your hand before its money left your pocket (seen in a player's log: a sandwich, paid and lost). It is yours if you pay
+-- within 3 s and nothing else explains the money; else you put it back.
+local function settle(late: any)
+    if alive(late.it) then
+        game("keep_entity", late.it, true, true)
+        game("delete_object", buffer.fromstring(late.it))
+    end
+    now.near[late.it] = nil
+    into_bag(late.item, "paid just after")
+end
+local function follow_late()
+    local late = now.late
+    if late == nil then
+        return
+    elseif now.pick ~= nil or now.other > late.at or (now.gone ~= nil and now.gone.item ~= late.item) then
+        now.late = nil
+    elseif now.spent > 0 and now.spent_at - late.at < 3 then
+        if now.clock - now.spent_at > SURE then
+            settle(late)
+        end
+    elseif now.clock - late.at > 3 then
+        now.late = nil
+    end
+end
+
 -- What the right hand took from a shelf: gone into the bag by the game's own move, or still in the hand and then put in the bag here.
 local function follow_hand(me: any, step: number)
     local pick = now.pick
@@ -416,6 +442,10 @@ local function follow_hand(me: any, step: number)
         end
         local item = article(thing)
         if item ~= nil then
+            local late = now.late
+            if late ~= nil and thing ~= late.it and now.spent > 0 and now.clock - now.spent_at > 1 then -- that money was for the one before
+                settle(late)
+            end
             took(thing, item)
         else
             now.other = now.clock
@@ -454,7 +484,7 @@ local function follow_hand(me: any, step: number)
             game("delete_object", buffer.fromstring(pick.it))
             into_bag(pick.item, "paid, then let go")
         else
-            now.pick = nil
+            now.pick, now.late = nil, { it = pick.it, item = pick.item, at = now.clock }
         end
     elseif pick.arm then
         if not Arm.busy() then -- it stopped on the way
@@ -600,6 +630,7 @@ function Grocer.tick(dt: number)
         now.hands = 0.1
         follow_money()
         follow_hand(me, 0.1)
+        follow_late()
         if now.shopping then
             follow_shelf(at)
         end

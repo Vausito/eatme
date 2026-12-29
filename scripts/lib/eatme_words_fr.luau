@@ -279,6 +279,7 @@ return {
         ["Bag in hand, with what you had. Help yourself."] = "Vous avez le sac, avec ce qu'il contenait. Servez-vous.",
         ["Bag in hand. Help yourself, then pay like everyone else."] = "Vous avez le sac. Servez-vous, puis payez comme tout le monde.",
         ["{dish}: in the bag. {n} in it."] = "{dish} : dans le sac. Contenu : {n}.",
+        ["{dish}: in the bag. It's for eating, not for the fridge."] = "{dish} : dans le sac. C'est à manger, pas à ranger au frigo.",
         ["{dish} x{n} at home."] = "{dish} x{n} chez vous.",
         ["No {dish} left at home."] = "Plus rien chez vous : {dish}.",
         ["One moment, the fridge is busy."] = "Un instant, le frigo est occupé.",
