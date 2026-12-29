@@ -226,18 +226,25 @@ function B.tell(what: number, words: string): buffer
 end
 
 -- The buttons of every controller Windows sees. VISE reads one of them only, and it can be the wrong one: tools that make a controller
--- sometimes leave one behind that nobody holds. Read once per tick while the page is open.
+-- sometimes leave one behind that nobody holds. Read once per tick.
 local PAD: { [string]: number } = {
     DPAD_UP = 0x1, DPAD_DOWN = 0x2, DPAD_LEFT = 0x4, DPAD_RIGHT = 0x8, LB = 0x100, RB = 0x200, A = 0x1000, B = 0x2000, X = 0x4000, Y = 0x8000,
     LT = 0x10000, RT = 0x20000, STICK_UP = 0x40000, STICK_DOWN = 0x80000, STICK_LEFT = 0x100000, STICK_RIGHT = 0x200000, RIGHT_STICK = 0x400000,
 }
-local pads = 0
+local pads, pads_before = 0, 0
 function B.read_pads()
+    pads_before = pads
     local b = send(9, 4, function() end)
     pads = if B.screen.version >= 27 then buffer.readu32(b, 0x30) else 0
 end
 function B.pad(name: string): boolean
     return bit32.btest(pads, PAD[name] or 0)
+end
+function B.pad_new(name: string): boolean -- pressed since the tick before
+    return B.pad(name) and not bit32.btest(pads_before, PAD[name] or 0)
+end
+function B.any_pad(): boolean
+    return pads ~= 0
 end
 
 -- What is at home, for the rows of the fridge, and what is in hand and can go back. How many times one was set up (nil without the

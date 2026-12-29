@@ -1987,6 +1987,7 @@ end
 
 local function tick(dt: number)
     G.next_tick()
+    B.read_pads()
     Words.tick(dt)
     Hands.tick(dt)
     Clock.tick(dt)
@@ -2036,7 +2037,6 @@ local function tick(dt: number)
 
     if page.open or page.releasing then
         awake += dt
-        B.read_pads()
         Input.poll(dt)
         local why = if page.open then let_go_why(dt) else nil
         if why ~= nil then

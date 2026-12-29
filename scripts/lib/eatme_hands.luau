@@ -60,7 +60,7 @@ local function pressed(): boolean
         return true
     end
     local ok, yes = pcall(vise.input.pad_just_pressed, "Y")
-    if ok and yes == true and shown() then
+    if ((ok and yes == true) or B.pad_new("Y")) and shown() then
         B.log("hands: heard from the controller, not from the game")
         return true
     end
@@ -114,7 +114,7 @@ function Hands.tick(dt: number)
     now.key += dt
     if any(vise.input.is_down, KEYS) then
         now.pad, now.key = false, 0
-    elseif now.key > KEY_GRACE and (any(vise.input.pad_is_down, BUTTONS) or any(vise.input.pad_axis, AXES)) then
+    elseif now.key > KEY_GRACE and (B.any_pad() or any(vise.input.pad_is_down, BUTTONS) or any(vise.input.pad_axis, AXES)) then
         now.pad = true
     end
     local words = now.words

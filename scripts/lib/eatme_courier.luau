@@ -146,13 +146,13 @@ local function down(how: any, name: string): boolean
     return ok and yes == true
 end
 local function side(): number
-    local left = down(vise.input.pad_is_down, "DPAD_LEFT") or down(vise.input.is_down, "LEFT")
-    local right = down(vise.input.pad_is_down, "DPAD_RIGHT") or down(vise.input.is_down, "RIGHT")
+    local left = down(vise.input.pad_is_down, "DPAD_LEFT") or B.pad("DPAD_LEFT") or down(vise.input.is_down, "LEFT")
+    local right = down(vise.input.pad_is_down, "DPAD_RIGHT") or B.pad("DPAD_RIGHT") or down(vise.input.is_down, "RIGHT")
     return if left == right then 0 elseif left then -1 else 1
 end
 function Courier:tip_tick(dt: number)
     local ask = self.ask
-    local looks = ask ~= nil and (self.distance or math.huge) < 4 and (Ask.looking(ask) or down(vise.input.pad_is_down, "LT"))
+    local looks = ask ~= nil and (self.distance or math.huge) < 4 and (Ask.looking(ask) or down(vise.input.pad_is_down, "LT") or B.pad("LT"))
     self.unseen = if looks then 0 else (self.unseen or 1) + dt
     if ask == nil or #ask.options < 2 or self.unseen > 0.3 then
         self:drop_tip()
