@@ -30,6 +30,10 @@ Settings.list = {
         { id = "on", word = "On", about = "One comes now and then." },
         { id = "off", word = "Off", about = "Full price. Like a grown-up." },
     } },
+    { key = "closings", name = "Closed places", choices = {
+        { id = "off", word = "Off", about = "Every place always delivers." },
+        { id = "on", word = "On", about = "Closed in the game, closed here." },
+    } },
     { key = "fridge", name = "Home fridge", choices = {
         { id = "on", word = "On", about = "It shows what you have at home." },
         { id = "off", word = "Off", about = "The game's own. Your food waits." },
